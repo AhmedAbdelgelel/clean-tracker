@@ -1,0 +1,6 @@
+node_modules
+.expo
+dist
+.env
+test-results
+e2e-shots

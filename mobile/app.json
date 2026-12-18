@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "CleanTrack Staff",
+    "slug": "cleantrack-staff",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false
+    },
+    "android": {},
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "CleanTrack needs the camera to scan room QR codes and take proof photos."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "CleanTrack needs the camera to take an optional proof photo."
+        }
+      ],
+      "expo-font"
+    ],
+    "icon": "./assets/icon.png"
+  }
+}

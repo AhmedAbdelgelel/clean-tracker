@@ -1,0 +1,152 @@
+@import 'tailwindcss';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-700.css';
+@import '@fontsource/jetbrains-mono/500.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design system v3 "door hanger": warm neutrals, ink primary, yellow only in the logo (and one tiny nav indicator). */
+@theme {
+  --font-sans: 'Inter', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --ease-ct: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --color-page: var(--ct-page);
+  --color-surface: var(--ct-surface);
+  --color-surface-2: var(--ct-surface-2);
+  --color-line: var(--ct-line);
+  --color-line-strong: var(--ct-line-strong);
+  --color-ink: var(--ct-ink);
+  --color-sub: var(--ct-sub);
+  --color-mute: var(--ct-mute);
+  --color-brand: #f5c518;
+  /* primary = ink: the primary button is the ink colour */
+  --color-primary: var(--ct-ink);
+  --color-on-primary: var(--ct-on-ink);
+  --color-primary-hover: var(--ct-ink-hover);
+  --color-primary-press: var(--ct-ink-hover);
+  --color-primary-soft: var(--ct-surface-2);
+  --color-primary-ink: var(--ct-ink);
+  --color-accent: var(--ct-ink);
+  --color-ok: var(--ct-ok);
+  --color-ok-bg: var(--ct-ok-bg);
+  --color-ok-line: var(--ct-ok-bg);
+  --color-due: var(--ct-due);
+  --color-due-bg: var(--ct-due-bg);
+  --color-due-line: var(--ct-due-bg);
+  --color-bad: var(--ct-bad);
+  --color-bad-bg: var(--ct-bad-bg);
+  --color-bad-line: var(--ct-bad-bg);
+  --color-warn: var(--ct-warn);
+  --color-warn-bg: var(--ct-warn-bg);
+  --color-warn-line: var(--ct-warn-bg);
+  --radius-card: 12px;
+  --radius-control: 8px;
+}
+
+:root {
+  --ct-page: #f6f6f4;
+  --ct-surface: #ffffff;
+  --ct-surface-2: #f0efeb;
+  --ct-line: #e4e2dd;
+  --ct-line-strong: #d3d0c9;
+  --ct-ink: #16181b;
+  --ct-on-ink: #ffffff;
+  --ct-ink-hover: #2b2e33;
+  --ct-sub: #5b5e63;
+  --ct-mute: #6a6d72;
+  --ct-ok: #15803d;
+  --ct-ok-bg: #edf7f0;
+  --ct-due: #44474c;
+  --ct-due-bg: #f0efeb;
+  --ct-bad: #b42318;
+  --ct-bad-bg: #fdf0ee;
+  --ct-warn: #a15c07;
+  --ct-warn-bg: #fef6e6;
+  --ct-tile: #16181b;
+  color-scheme: light;
+}
+
+.dark {
+  --ct-page: #0f1012;
+  --ct-surface: #17191c;
+  --ct-surface-2: #1f2226;
+  --ct-line: #2a2d32;
+  --ct-line-strong: #3a3e44;
+  --ct-ink: #f2f1ee;
+  --ct-on-ink: #16181b;
+  --ct-ink-hover: #dcdbd7;
+  --ct-sub: #a9abaf;
+  --ct-mute: #8c8f94;
+  --ct-ok: #6fcf8e;
+  --ct-ok-bg: #15281c;
+  --ct-due: #c9cacd;
+  --ct-due-bg: #23262a;
+  --ct-bad: #f28b82;
+  --ct-bad-bg: #2e1a19;
+  --ct-warn: #f2b65a;
+  --ct-warn-bg: #2b2214;
+  --ct-tile: #26292e;
+  color-scheme: dark;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-page font-sans text-[13.5px] text-ink antialiased; }
+:lang(ar) body, html[lang='ar'] body { font-family: 'IBM Plex Sans Arabic', 'Inter', ui-sans-serif, system-ui, sans-serif; }
+:focus-visible { outline: 2px solid color-mix(in srgb, var(--ct-ink) 35%, transparent); outline-offset: 2px; }
+th { text-align: start; }
+
+/* Skeleton shimmer (the only shimmer in the UI) */
+@keyframes ct-shimmer { to { background-position: -200% 0; } }
+.skeleton {
+  border-radius: 6px;
+  background: linear-gradient(100deg, var(--ct-line) 30%, var(--ct-surface-2) 50%, var(--ct-line) 70%);
+  background-size: 200% 100%;
+  animation: ct-shimmer 1.4s linear infinite;
+}
+
+/* Dialogs */
+@keyframes ct-fade { from { opacity: 0; } }
+@keyframes ct-pop { from { opacity: 0; transform: scale(0.98); } }
+.anim-fade { animation: ct-fade 140ms var(--ease-ct); }
+.anim-pop { animation: ct-pop 150ms var(--ease-ct); }
+
+/* New live-feed row: one subtle done-green tint */
+@keyframes ct-flash { from { background-color: var(--ct-ok-bg); } to { background-color: transparent; } }
+.flash-new { animation: ct-flash 900ms ease-out; }
+
+/* Theme crossfade (View Transitions API) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 160ms; animation-timing-function: var(--ease-ct); }
+
+/* Sonner: keep direction in RTL */
+[data-sonner-toaster][dir='rtl'] { direction: rtl; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Print: only the door plaque */
+#print-plaque { display: none; }
+@media print {
+  body * { visibility: hidden; }
+  #print-plaque, #print-plaque * { visibility: visible; }
+  #print-plaque { display: flex !important; position: fixed; inset: 0; align-items: center; justify-content: center; background: #fff; color: #16181b; }
+  @page { margin: 12mm; }
+}
+
+/* Arabic letters must stay joined: no letter-spacing, no forced uppercase in RTL */
+html[dir='rtl'] * { letter-spacing: 0 !important; text-transform: none !important; }
+
+/* Toasts: neutral surface + ink; only the status icon carries colour (done green / overdue red) */
+[data-sonner-toast] { font-size: 13px; border-radius: 10px; box-shadow: none; }
+[data-sonner-toast][data-type='success'] [data-icon],
+[data-sonner-toast][data-type='info'] [data-icon] { color: var(--ct-ok); }
+[data-sonner-toast][data-type='error'] [data-icon] { color: var(--ct-bad); }
+[data-sonner-toast] [data-close-button] { background: var(--ct-surface); border-color: var(--ct-line-strong); color: var(--ct-ink); }
