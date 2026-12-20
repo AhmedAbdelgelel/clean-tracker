@@ -93,6 +93,7 @@ describe('admin rooms and schedules', () => {
     expect(versioned.statusCode).toBe(200);
     expect(versioned.json().id).not.toBe(ID.schedule);
     expect(versioned.json()).toMatchObject({ window_start: '10:00', window_end: '11:00', is_active: true });
+    expect(typeof versioned.json().created_at).toBe('string');
   });
 
   it('PATCH /schedules/:id deactivates a schedule; unknown id is 404', async () => {

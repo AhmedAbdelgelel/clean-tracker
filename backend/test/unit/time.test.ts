@@ -142,12 +142,64 @@ describe('missed cleanings', () => {
   });
 
   it('does not count days before the schedule existed, nor still-open windows', () => {
-    const s = schedule({ created_at: '2026-12-17T10:00:00Z' });
+    const s = schedule({ created_at: '2026-12-17T06:00:00Z' }); // 08:00 Cairo, before 09:00-10:00 window
     const days = evaluateDays([s], new Map(), '2026-12-10', '2026-12-18', TZ, new Date('2026-12-18T06:00:00Z'));
     expect(days.map((d) => [d.date, d.state])).toEqual([
       ['2026-12-17', 'missed'],
       ['2026-12-18', 'pending'], // 08:00 Cairo: window 09:00-10:00 has not started
     ]);
+  });
+
+  it('does not mark a day missed when the schedule was created after that day window closed', () => {
+    const s = schedule({ created_at: '2026-12-17T10:00:00Z' }); // 12:00 Cairo, after 09:00-10:00 window
+    const days = evaluateDays([s], new Map(), '2026-12-17', '2026-12-18', TZ, new Date('2026-12-18T12:00:00Z'));
+    expect(days.map((d) => [d.date, d.state])).toEqual([['2026-12-18', 'overdue']]);
+  });
+
+  it('never double-counts the transition day when versioning a schedule mid-day', () => {
+    // 1. Edited before old window closed (06:00Z = 08:00 Cairo): old skipped, new owns Dec 17.
+    const oldBefore = schedule({
+      id: 's-old',
+      window_start: '09:00:00',
+      window_end: '10:00:00',
+      created_at: '2026-12-15T00:00:00Z',
+      deactivated_at: '2026-12-17T06:00:00Z',
+    });
+    const newBefore = schedule({
+      id: 's-new',
+      window_start: '11:00:00',
+      window_end: '12:00:00',
+      created_at: '2026-12-17T06:00:00Z',
+    });
+    const beforeDays = evaluateDays([oldBefore, newBefore], new Map(), '2026-12-17', '2026-12-17', TZ, new Date('2026-12-17T15:00:00Z'));
+    expect(beforeDays).toHaveLength(1);
+    expect(beforeDays[0]?.schedule_id).toBe('s-new');
+
+    // 2. Edited after old window closed (09:00Z = 11:00 Cairo): old owns Dec 17, new starts next local day (Dec 18 00:00 Cairo = Dec 17 22:00Z).
+    const oldAfter = schedule({
+      id: 's-old',
+      window_start: '09:00:00',
+      window_end: '10:00:00',
+      created_at: '2026-12-15T00:00:00Z',
+      deactivated_at: '2026-12-17T09:00:00Z',
+    });
+    const newAfter = schedule({
+      id: 's-new',
+      window_start: '13:00:00',
+      window_end: '14:00:00',
+      created_at: '2026-12-17T22:00:00Z', // 2026-12-18 00:00 Cairo
+    });
+    const afterDays = evaluateDays([oldAfter, newAfter], new Map(), '2026-12-17', '2026-12-17', TZ, new Date('2026-12-17T15:00:00Z'));
+    expect(afterDays).toHaveLength(1);
+    expect(afterDays[0]?.schedule_id).toBe('s-old');
+    expect(afterDays[0]?.state).toBe('overdue');
+
+    // 3. Edited after a scan already occurred inside old window: old owns Dec 17 as done, new starts tomorrow.
+    const scans = new Map([['r1', [new Date('2026-12-17T07:15:00Z')]]]);
+    const scannedDays = evaluateDays([oldAfter, newAfter], scans, '2026-12-17', '2026-12-17', TZ, new Date('2026-12-17T15:00:00Z'));
+    expect(scannedDays).toHaveLength(1);
+    expect(scannedDays[0]?.schedule_id).toBe('s-old');
+    expect(scannedDays[0]?.state).toBe('done');
   });
 
   it('a scan made just after Cairo midnight belongs to the new local day', () => {

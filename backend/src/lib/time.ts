@@ -235,6 +235,7 @@ export function evaluateDays(
   const today = todayIn(timeZone, now);
   const out: DayResult[] = [];
   for (const s of schedules) {
+    const createdAtMs = Date.parse(s.created_at);
     const createdDate = todayIn(timeZone, new Date(s.created_at));
     const cutoffTimes = [s.deactivated_at, s.room_deactivated_at]
       .filter((v): v is string => typeof v === 'string' && v.length > 0)
@@ -246,6 +247,7 @@ export function evaluateDays(
       if (!appliesOnDate(s.frequency, date)) continue;
       const window = windowFor(date, s.window_start, s.window_end, timeZone);
       const scanned = hasScanInWindow(scans, window);
+      if (!scanned && Number.isFinite(createdAtMs) && window.end.getTime() < createdAtMs) continue;
       if (!scanned && deactivatedAtMs !== null && window.end.getTime() > deactivatedAtMs) continue;
       let state: DayState;
       if (scanned) state = 'done';

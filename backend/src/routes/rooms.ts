@@ -4,7 +4,7 @@ import { getEnv } from '../lib/env.js';
 import { badRequest, fromSupabase, notFound } from '../lib/errors.js';
 import { generateQrToken } from '../lib/qr.js';
 import { ROOM_SELECT, SCHEDULE_COLUMNS, toRoom, toSchedule, type RoomRow, type ScheduleRow } from '../lib/rooms.js';
-import { toHHMM } from '../lib/time.js';
+import { addDays, appliesOnDate, dayBounds, todayIn, toHHMM, windowFor } from '../lib/time.js';
 import { authOf } from '../plugins/auth.js';
 import { idParams } from '../schemas/common.js';
 import {
@@ -152,9 +152,36 @@ export default async function roomRoutes(instance: FastifyInstance) {
       nextEnd !== toHHMM(current.window_end) ||
       nextFrequency !== current.frequency;
 
-    // Version active schedules on timing/frequency changes so historical reports remain accurate.
+    // Version active schedules on timing/frequency changes so historical reports remain accurate
+    // and the transition day is never double-counted between the old and new versions.
     if (ruleChanged && current.is_active && req.body.is_active !== false) {
-      const nowIso = new Date().toISOString();
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const tz = getEnv().APP_TIMEZONE;
+      const today = todayIn(tz, now);
+
+      let todayOwnedByOld = false;
+      if (appliesOnDate(current.frequency, today)) {
+        const oldWin = windowFor(today, toHHMM(current.window_start), toHHMM(current.window_end), tz);
+        if (now.getTime() >= oldWin.end.getTime()) {
+          todayOwnedByOld = true;
+        } else {
+          const existingScan = await supabase
+            .from('scans')
+            .select('id')
+            .eq('room_id', current.room_id)
+            .gte('scanned_at', oldWin.start.toISOString())
+            .lte('scanned_at', oldWin.end.toISOString())
+            .limit(1);
+          if (existingScan.error) throw fromSupabase(existingScan.error);
+          if ((existingScan.data ?? []).length > 0) {
+            todayOwnedByOld = true;
+          }
+        }
+      }
+
+      const nextCreatedAt = todayOwnedByOld ? dayBounds(addDays(today, 1), tz).start.toISOString() : nowIso;
+
       const archive = await supabase
         .from('cleaning_schedules')
         .update({ is_active: false, deactivated_at: nowIso })
@@ -170,6 +197,7 @@ export default async function roomRoutes(instance: FastifyInstance) {
           window_start: nextStart,
           window_end: nextEnd,
           is_active: true,
+          created_at: nextCreatedAt,
         })
         .select(SCHEDULE_COLUMNS)
         .single();
