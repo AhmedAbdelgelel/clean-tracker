@@ -110,7 +110,17 @@ export const mobile = {
   createScanResult: (scan: z.ZodType) => z.object({ scan, duplicate: z.boolean() }),
   syncResponse: (scan: z.ZodType) =>
     z.object({
-      results: z.array(z.object({ scan_id: uuid, status: z.enum(['created', 'duplicate', 'error']), scan: scan.optional(), error: z.string().optional() })),
+      results: z.array(
+        z.object({
+          scan_id: uuid,
+          status: z.enum(['created', 'duplicate', 'error']),
+          scan: scan.optional(),
+          error: z.string().optional(),
+          code: z.string().optional(),
+          status_code: z.number().int().optional(),
+          retryable: z.boolean().optional(),
+        }),
+      ),
     }),
 };
 

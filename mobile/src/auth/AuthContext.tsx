@@ -3,6 +3,8 @@ import { AppState } from 'react-native';
 import { api, configureClient } from '../api/client';
 import type { Profile, Session } from '../api/types';
 import { secureStorage } from '../storage';
+import { queue } from '../offline/queue';
+import { roomsCache } from '../offline/roomsCache';
 
 const KEY = 'cleantrack.session.v1';
 
@@ -135,7 +137,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     [begin],
   );
 
-  const signOut = useCallback(() => endSession(null), [endSession]);
+  const signOut = useCallback(async () => {
+    const uid = stored?.user.id;
+    await endSession(null);
+    if (uid) {
+      await Promise.all([queue.clearForUser(uid), roomsCache.clear(uid)]);
+    }
+  }, [stored, endSession]);
   const clearNotice = useCallback(() => setNotice(null), []);
 
   const value = useMemo<AuthValue>(

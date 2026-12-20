@@ -160,6 +160,36 @@ describe('syncing', () => {
     expect((await stored())[0]?.lastError).toBe('scanned_at too old');
   });
 
+  it('never retries permanently rejected scans automatically and stores qr_token outside AsyncStorage', async () => {
+    const bad = entry({ qr_token: 'SECRET-QR-TOKEN-123' });
+    await queue.enqueue(bad);
+    const rawAsync = (await AsyncStorage.getItem(QUEUE_KEY)) ?? '';
+    expect(rawAsync).not.toContain('SECRET-QR-TOKEN-123');
+
+    api.on('POST /scans/sync', (c) => {
+      const b = c.body as { scans: { scan_id: string }[] };
+      return json({
+        results: b.scans.map((s) => ({
+          scan_id: s.scan_id,
+          status: 'error',
+          error: 'Room not found for this QR code',
+          code: 'scanRoomNotFound',
+          status_code: 404,
+          retryable: false,
+        })),
+      });
+    });
+
+    await mountProbe();
+    await waitFor(async () => expect((await stored())[0]?.permanentError).toBe(true));
+    const countAfterFirst = api.count('POST /scans/sync');
+    await act(async () => sync.syncNow());
+    expect(api.count('POST /scans/sync')).toBe(countAfterFirst);
+
+    await act(async () => sync.dismissItem(bad.scan_id));
+    expect(await stored()).toHaveLength(0);
+  });
+
   it('keeps everything on a network failure and retries later with the SAME scan_id (no duplicates)', async () => {
     const e = entry();
     await queue.enqueue(e);

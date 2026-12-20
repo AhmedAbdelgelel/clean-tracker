@@ -58,6 +58,10 @@ export function fromSupabase(err: SupabaseLikeError): AppError {
       return new AppError(401, 'scanNotAuthenticated');
     case 'CS007':
       return new AppError(400, 'scanInvalidPayload');
+    case 'CS008':
+      return new AppError(422, 'scanOutsideSchedule');
+    case 'CS009':
+      return new AppError(409, 'photoAlreadyAttached');
     case '42501':
       return forbidden();
     case 'PGRST116': // single() matched 0 rows

@@ -79,6 +79,9 @@ export interface SyncResultItem {
   status: SyncStatus;
   scan?: ScanView;
   error?: string | { message?: string };
+  code?: string;
+  status_code?: number;
+  retryable?: boolean;
 }
 
 export interface SyncResponse {

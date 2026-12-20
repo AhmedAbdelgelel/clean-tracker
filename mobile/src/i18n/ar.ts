@@ -136,6 +136,8 @@ export const ar: Dict = {
     captured: (floor, when) => `الطابق ${floor} · التُقط ${when}`,
     photoSuffix: 'صورة',
     lastFailed: (m) => `فشلت المحاولة الأخيرة: ${m}`,
+    rejected: 'مرفوض',
+    dismiss: 'إزالة',
     syncNow: 'مزامنة الآن',
     goOnline: 'الاتصال ورفع قائمة الانتظار',
     toProfile: 'حسابي',

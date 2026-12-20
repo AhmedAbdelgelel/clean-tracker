@@ -4,3 +4,4 @@ process.env['SUPABASE_ANON_KEY'] = 'offline-anon-key';
 process.env['APP_TIMEZONE'] = 'Africa/Cairo';
 process.env['CORS_ORIGINS'] = 'http://localhost:5173';
 process.env['LOG_LEVEL'] = 'silent';
+process.env['DISABLE_RATE_LIMIT'] = '1';

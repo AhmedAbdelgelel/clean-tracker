@@ -25,11 +25,15 @@ async function confirm(
     p_qr_token: input.qr_token,
     p_scanned_at: input.scanned_at,
     p_checklist: input.checklist ?? null,
+    p_tz: getEnv().APP_TIMEZONE,
   });
   if (error) throw fromSupabase(error);
   const res = data as { duplicate: boolean; scan: RawScanView };
   return { scan: await toScanView(supabase, res.scan), duplicate: res.duplicate };
 }
+
+const isRetryableStatus = (status: number): boolean =>
+  status >= 500 || status === 408 || status === 429 || status === 401;
 
 const ADMIN_SCAN_SELECT =
   'id,scanned_at,synced_at,checklist,photo_url,room:rooms(id,name,floor),user:profiles(id,name)';
@@ -37,35 +41,58 @@ const ADMIN_SCAN_SELECT =
 export default async function scanRoutes(instance: FastifyInstance) {
   const app = instance.withTypeProvider<ZodTypeProvider>();
   const staff = { preHandler: app.requireRole('staff') };
+  const scanLimit = [app.requireRole('staff'), app.rateLimit('scans-write', 60)];
+  const syncLimit = [app.requireRole('staff'), app.rateLimit('scans-sync', 30)];
+  const photoLimit = [app.requireRole('staff'), app.rateLimit('scans-photo', 30)];
 
-  app.post('/scans', { ...staff, schema: { body: scanInput } }, async (req, reply) => {
+  app.post('/scans', { preHandler: scanLimit, schema: { body: scanInput } }, async (req, reply) => {
     const result = await confirm(authOf(req).supabase, req.body);
     return reply.status(result.duplicate ? 200 : 201).send(result);
   });
 
   // Offline queue flush: items are processed in order, one failure never blocks the rest.
-  app.post('/scans/sync', { ...staff, schema: { body: syncBody } }, async (req) => {
+  app.post('/scans/sync', { preHandler: syncLimit, schema: { body: syncBody } }, async (req) => {
     const { supabase } = authOf(req);
     const results: {
       scan_id: string;
       status: 'created' | 'duplicate' | 'error';
       scan?: ScanView;
       error?: string;
+      code?: string;
+      status_code?: number;
+      retryable?: boolean;
     }[] = [];
     for (const item of req.body.scans) {
       try {
         const r = await confirm(supabase, item);
         results.push({ scan_id: item.scan_id, status: r.duplicate ? 'duplicate' : 'created', scan: r.scan });
       } catch (e) {
-        const message = e instanceof AppError ? tr(langOf(req), e.key, e.params) : tr(langOf(req), 'internal');
-        if (!(e instanceof AppError)) req.log.error({ err: e }, 'scan sync item failed');
-        results.push({ scan_id: item.scan_id, status: 'error', error: message });
+        if (e instanceof AppError) {
+          results.push({
+            scan_id: item.scan_id,
+            status: 'error',
+            error: tr(langOf(req), e.key, e.params),
+            code: e.key,
+            status_code: e.statusCode,
+            retryable: isRetryableStatus(e.statusCode),
+          });
+        } else {
+          req.log.error({ err: e }, 'scan sync item failed');
+          results.push({
+            scan_id: item.scan_id,
+            status: 'error',
+            error: tr(langOf(req), 'internal'),
+            code: 'internal',
+            status_code: 500,
+            retryable: true,
+          });
+        }
       }
     }
     return { results };
   });
 
-  app.post('/scans/:id/photo', { ...staff, schema: { params: idParams } }, async (req) => {
+  app.post('/scans/:id/photo', { preHandler: photoLimit, schema: { params: idParams } }, async (req) => {
     const { supabase, userId } = authOf(req);
 
     const file = await req.file({ limits: { fileSize: MAX_PHOTO_BYTES, files: 1 } });
@@ -81,18 +108,25 @@ export default async function scanRoutes(instance: FastifyInstance) {
     }
 
     // Owner check first (RLS: staff see only their own scans).
-    const own = await supabase.from('scans').select('id').eq('id', req.params.id).maybeSingle();
+    const own = await supabase.from('scans').select('id,photo_url').eq('id', req.params.id).maybeSingle();
     if (own.error) throw fromSupabase(own.error);
     if (!own.data) throw notFound('scanNotFound');
 
-    const path = `${userId}/${req.params.id}.jpg`;
+    // Never silently swallow replacement attempts once a proof photo is attached.
+    if ((own.data as { id: string; photo_url: string | null }).photo_url) {
+      throw new AppError(409, 'photoAlreadyAttached');
+    }
+
+    const ext = file.mimetype === 'image/png' ? 'png' : 'jpg';
+    const path = `${userId}/${req.params.id}.${ext}`;
     const up = await supabase.storage.from(PHOTO_BUCKET).upload(path, buffer, {
       contentType: file.mimetype,
       upsert: false,
     });
-    // A retry after a successful upload may hit the immutable object already present.
-    // The RPC verifies the object exists and belongs to this scan before attaching it.
-    if (up.error && Number(up.error.statusCode) !== 409 && !/already exists|duplicate/i.test(up.error.message)) throw fromSupabase(up.error);
+    if (up.error) {
+      const isConflict = Number(up.error.statusCode) === 409 || /already exists|duplicate/i.test(up.error.message);
+      if (!isConflict) throw fromSupabase(up.error);
+    }
 
     const { data, error } = await supabase.rpc('attach_scan_photo', { p_scan_id: req.params.id, p_path: path });
     if (error) throw fromSupabase(error);

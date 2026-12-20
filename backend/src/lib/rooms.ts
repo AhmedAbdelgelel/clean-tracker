@@ -9,6 +9,7 @@ export interface ScheduleRow {
   window_end: string;
   is_active: boolean;
   created_at: string;
+  deactivated_at?: string | null;
   assignee: { id: string; name: string } | null;
 }
 
@@ -19,12 +20,13 @@ export interface RoomRow {
   qr_token: string;
   is_active: boolean;
   created_at: string;
+  deactivated_at?: string | null;
   cleaning_schedules?: ScheduleRow[];
 }
 
 export const SCHEDULE_COLUMNS =
-  'id,room_id,assigned_to,frequency,window_start,window_end,is_active,created_at,assignee:profiles(id,name)';
-export const ROOM_SELECT = `id,name,floor,qr_token,is_active,created_at,cleaning_schedules(${SCHEDULE_COLUMNS})`;
+  'id,room_id,assigned_to,frequency,window_start,window_end,is_active,created_at,deactivated_at,assignee:profiles(id,name)';
+export const ROOM_SELECT = `id,name,floor,qr_token,is_active,created_at,deactivated_at,cleaning_schedules(${SCHEDULE_COLUMNS})`;
 
 export const toSchedule = (s: ScheduleRow) => ({
   ...s,

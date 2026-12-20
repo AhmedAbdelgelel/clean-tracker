@@ -70,6 +70,49 @@ describe('POST /auth/forgot-password', () => {
   });
 });
 
+describe('POST /auth/reset-password', () => {
+  it('updates password with a valid recovery token and rejects invalid ones', async () => {
+    const ok = await app.inject({
+      method: 'POST',
+      url: '/auth/reset-password',
+      payload: { access_token: 'valid-reset-token-12345', password: 'NewPassword1!' },
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().message).toBe('Password updated successfully.');
+
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/auth/reset-password',
+      payload: { access_token: 'invalid-reset-token-000', password: 'NewPassword1!' },
+    });
+    expect(bad.statusCode).toBe(401);
+  });
+});
+
+describe('rate limiting', () => {
+  it('returns 429 with Retry-After once the login threshold is exceeded', async () => {
+    const prev = process.env['DISABLE_RATE_LIMIT'];
+    delete process.env['DISABLE_RATE_LIMIT'];
+    try {
+      let last = 200;
+      let retryAfter: string | undefined;
+      for (let i = 0; i < 16; i++) {
+        const res = await app.inject({
+          method: 'POST',
+          url: '/auth/login',
+          payload: { email: 'staff@cleanplan.test', password: 'wrong-password' },
+        });
+        last = res.statusCode;
+        retryAfter = res.headers['retry-after'] as string | undefined;
+      }
+      expect(last).toBe(429);
+      expect(Number(retryAfter)).toBeGreaterThan(0);
+    } finally {
+      if (prev !== undefined) process.env['DISABLE_RATE_LIMIT'] = prev;
+    }
+  });
+});
+
 describe('GET /auth/me', () => {
   it('returns the profile for staff and admin', async () => {
     const staff = await app.inject({ method: 'GET', url: '/auth/me', headers: bearer(TOKENS.staff) });

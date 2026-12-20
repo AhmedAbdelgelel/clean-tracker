@@ -51,14 +51,19 @@ export default async function roomRoutes(instance: FastifyInstance) {
   });
 
   app.get('/rooms', { ...admin, schema: { querystring: roomsQuery } }, async (req) => {
-    const { q, floor, active } = req.query;
-    let query = authOf(req).supabase.from('rooms').select(ROOM_SELECT);
+    const { q, floor, active, page, page_size } = req.query;
+    let query = authOf(req).supabase.from('rooms').select(ROOM_SELECT, { count: 'exact' });
     if (q) query = query.ilike('name', `%${q.replace(/[%_\\]/g, '\\$&')}%`);
     if (floor !== undefined) query = query.eq('floor', floor);
     if (active !== undefined) query = query.eq('is_active', active === 'true');
-    const { data, error } = await query.order('floor').order('name');
+    const offset = (page - 1) * page_size;
+    const { data, error, count } = await query
+      .order('floor')
+      .order('name')
+      .range(offset, offset + page_size - 1);
     if (error) throw fromSupabase(error);
-    return ((data ?? []) as unknown as RoomRow[]).map(toRoom);
+    const items = ((data ?? []) as unknown as RoomRow[]).map(toRoom);
+    return { items, page, page_size, total: count ?? 0 };
   });
 
   app.post('/rooms', { ...admin, schema: { body: createRoomBody } }, async (req, reply) => {
@@ -128,6 +133,50 @@ export default async function roomRoutes(instance: FastifyInstance) {
       if (staff.error) throw fromSupabase(staff.error);
       if (!staff.data) throw badRequest('assigneeInvalid');
     }
+
+    const curRes = await supabase
+      .from('cleaning_schedules')
+      .select(SCHEDULE_COLUMNS)
+      .eq('id', req.params.id)
+      .maybeSingle();
+    if (curRes.error?.code === 'PGRST116') throw notFound('scheduleNotFound');
+    if (curRes.error) throw fromSupabase(curRes.error);
+    if (!curRes.data) throw notFound('scheduleNotFound');
+    const current = curRes.data as unknown as ScheduleRow;
+
+    const nextStart = req.body.window_start ?? toHHMM(current.window_start);
+    const nextEnd = req.body.window_end ?? toHHMM(current.window_end);
+    const nextFrequency = req.body.frequency ?? current.frequency;
+    const ruleChanged =
+      nextStart !== toHHMM(current.window_start) ||
+      nextEnd !== toHHMM(current.window_end) ||
+      nextFrequency !== current.frequency;
+
+    // Version active schedules on timing/frequency changes so historical reports remain accurate.
+    if (ruleChanged && current.is_active && req.body.is_active !== false) {
+      const nowIso = new Date().toISOString();
+      const archive = await supabase
+        .from('cleaning_schedules')
+        .update({ is_active: false, deactivated_at: nowIso })
+        .eq('id', current.id);
+      if (archive.error) throw fromSupabase(archive.error);
+
+      const created = await supabase
+        .from('cleaning_schedules')
+        .insert({
+          room_id: current.room_id,
+          assigned_to: req.body.assigned_to ?? current.assigned_to,
+          frequency: nextFrequency,
+          window_start: nextStart,
+          window_end: nextEnd,
+          is_active: true,
+        })
+        .select(SCHEDULE_COLUMNS)
+        .single();
+      if (created.error) throw fromSupabase(created.error);
+      return toSchedule(created.data as unknown as ScheduleRow);
+    }
+
     const { data, error } = await supabase
       .from('cleaning_schedules')
       .update(req.body)

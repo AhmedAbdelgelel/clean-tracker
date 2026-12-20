@@ -37,6 +37,8 @@ export interface ProofScheduleInput {
   window_start: string;
   window_end: string;
   created_at: string;
+  deactivated_at?: string | null;
+  room_deactivated_at?: string | null;
   staff_name: string;
 }
 

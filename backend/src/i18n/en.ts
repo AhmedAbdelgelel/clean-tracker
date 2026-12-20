@@ -42,7 +42,9 @@ export const en = {
   scanRoomNotFound: 'Room not found for this QR code',
   scanNotAssigned: 'You are not assigned to this room',
   scanInFuture: 'The scan time is in the future',
-  scanTooOld: 'The scan is older than 7 days',
+  scanTooOld: 'The scan is older than 24 hours',
+  scanOutsideSchedule: 'This scan is outside the room schedule day or time window',
+  photoAlreadyAttached: 'A proof photo is already attached to this scan',
   scanIdUsed: 'This scan id is already used by another user',
   scanInvalidPayload: 'The scan data is invalid',
   scanNotAuthenticated: 'Authentication required',
@@ -55,6 +57,8 @@ export const en = {
   fileMismatch: 'The file content does not match its declared image type',
   // success messages
   forgotPasswordSent: 'If an account exists for this email, a reset link has been sent.',
+  passwordResetDone: 'Password updated successfully.',
+  invalidResetToken: 'This password reset link is invalid or expired.',
   pushTokenSaved: 'Push token saved',
   // proof report (CSV / PDF)
   rpTitle: 'CleanTrack — Cleaning proof report',

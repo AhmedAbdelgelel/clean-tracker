@@ -28,10 +28,11 @@ describe('GET /rooms/my (staff)', () => {
 });
 
 describe('admin rooms and schedules', () => {
-  it('GET /rooms lists rooms with qr_token and schedules[] (assignee, HH:MM times)', async () => {
-    const res = await app.inject({ method: 'GET', url: '/rooms?q=lobby&floor=1&active=true', headers: admin });
+  it('GET /rooms returns paginated rooms with qr_token and schedules[] (assignee, HH:MM times)', async () => {
+    const res = await app.inject({ method: 'GET', url: '/rooms?q=lobby&floor=1&active=true&page=1&page_size=20', headers: admin });
     expect(res.statusCode).toBe(200);
-    const [room] = res.json();
+    expect(res.json()).toMatchObject({ page: 1, page_size: 20, total: 1 });
+    const [room] = res.json().items;
     expect(room).toMatchObject({ id: ID.room, name: 'Main Lobby', floor: 1, is_active: true, qr_token: 'CT-F1-ABCD-EFGH-JKMN' });
     expect(room.schedules).toHaveLength(1);
     expect(room.schedules[0]).toMatchObject({
@@ -82,6 +83,18 @@ describe('admin rooms and schedules', () => {
     expect(noRoom.statusCode).toBe(404);
   });
 
+  it('PATCH /schedules/:id versions timing/frequency changes instead of rewriting history', async () => {
+    const versioned = await app.inject({
+      method: 'PATCH',
+      url: `/schedules/${ID.schedule}`,
+      headers: admin,
+      payload: { window_start: '10:00', window_end: '11:00' },
+    });
+    expect(versioned.statusCode).toBe(200);
+    expect(versioned.json().id).not.toBe(ID.schedule);
+    expect(versioned.json()).toMatchObject({ window_start: '10:00', window_end: '11:00', is_active: true });
+  });
+
   it('PATCH /schedules/:id deactivates a schedule; unknown id is 404', async () => {
     const ok = await app.inject({ method: 'PATCH', url: `/schedules/${ID.schedule}`, headers: admin, payload: { is_active: false } });
     expect(ok.statusCode).toBe(200);
@@ -91,9 +104,14 @@ describe('admin rooms and schedules', () => {
     expect(missing.json().message).toBe('Schedule not found');
   });
 
-  it('GET /staff lists staff members only', async () => {
-    const res = await app.inject({ method: 'GET', url: '/staff', headers: admin });
+  it('GET /staff returns paginated staff members only', async () => {
+    const res = await app.inject({ method: 'GET', url: '/staff?page=1&page_size=25', headers: admin });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual([{ id: ID.staff, email: 'staff@cleanplan.test', name: 'Ahmed Hassan', role: 'staff' }]);
+    expect(res.json()).toEqual({
+      items: [{ id: ID.staff, email: 'staff@cleanplan.test', name: 'Ahmed Hassan', role: 'staff' }],
+      page: 1,
+      page_size: 25,
+      total: 1,
+    });
   });
 });

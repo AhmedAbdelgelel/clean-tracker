@@ -20,7 +20,8 @@ import { overdueQuery, proofQuery } from '../schemas/reports.js';
 
 interface ScheduleWithRefs extends ScheduleLike {
   assigned_to: string;
-  room: { id: string; name: string; floor: number } | null;
+  is_active?: boolean;
+  room: { id: string; name: string; floor: number; is_active?: boolean; deactivated_at?: string | null } | null;
   staff: { id: string; name: string } | null;
 }
 
@@ -51,14 +52,15 @@ export default async function reportRoutes(instance: FastifyInstance) {
 
     let sq = supabase
       .from('cleaning_schedules')
-      .select('id,room_id,assigned_to,frequency,window_start,window_end,created_at,room:rooms!inner(id,name,floor),staff:profiles!inner(id,name)')
-      .eq('is_active', true)
-      .eq('room.is_active', true);
+      .select('id,room_id,assigned_to,frequency,window_start,window_end,is_active,created_at,deactivated_at,room:rooms!inner(id,name,floor,is_active,deactivated_at),staff:profiles!inner(id,name)');
     if (req.query.room_id) sq = sq.eq('room_id', req.query.room_id);
     if (req.query.user_id) sq = sq.eq('assigned_to', req.query.user_id);
     const sres = await sq;
     if (sres.error) throw fromSupabase(sres.error);
-    const schedules = (sres.data ?? []) as unknown as ScheduleWithRefs[];
+    const schedules = ((sres.data ?? []) as unknown as ScheduleWithRefs[]).map((s) => ({
+      ...s,
+      room_deactivated_at: s.room?.deactivated_at ?? null,
+    }));
     if (schedules.length === 0) return { items: [] };
 
     const roomIds = [...new Set(schedules.map((s) => s.room_id))];
@@ -109,10 +111,10 @@ export default async function reportRoutes(instance: FastifyInstance) {
     const from = toLocalDate(req.query.from, tz);
     const to = toLocalDate(req.query.to, tz);
 
-    const roomRes = await supabase.from('rooms').select('id,name,floor').eq('id', room_id).maybeSingle();
+    const roomRes = await supabase.from('rooms').select('id,name,floor,deactivated_at').eq('id', room_id).maybeSingle();
     if (roomRes.error) throw fromSupabase(roomRes.error);
     if (!roomRes.data) throw notFound('roomNotFound');
-    const room = roomRes.data as { id: string; name: string; floor: number };
+    const room = roomRes.data as { id: string; name: string; floor: number; deactivated_at?: string | null };
 
     const bounds = { start: dayBounds(from, tz).start.toISOString(), end: dayBounds(to, tz).end.toISOString() };
     const scans = await fetchAll<ProofScanRow>((a, b) =>
@@ -142,12 +144,11 @@ export default async function reportRoutes(instance: FastifyInstance) {
 
     const sres = await supabase
       .from('cleaning_schedules')
-      .select('id,room_id,frequency,window_start,window_end,created_at,staff:profiles(name)')
-      .eq('room_id', room_id)
-      .eq('is_active', true);
+      .select('id,room_id,frequency,window_start,window_end,created_at,deactivated_at,staff:profiles(name)')
+      .eq('room_id', room_id);
     if (sres.error) throw fromSupabase(sres.error);
-    const schedules: ProofScheduleInput[] = ((sres.data ?? []) as unknown as (Omit<ProofScheduleInput, 'staff_name'> & { staff: { name: string } | null })[]).map(
-      ({ staff, ...s }) => ({ ...s, staff_name: staff?.name ?? '' }),
+    const schedules: ProofScheduleInput[] = ((sres.data ?? []) as unknown as (Omit<ProofScheduleInput, 'staff_name' | 'room_deactivated_at'> & { staff: { name: string } | null })[]).map(
+      ({ staff, ...s }) => ({ ...s, room_deactivated_at: room.deactivated_at ?? null, staff_name: staff?.name ?? '' }),
     );
 
     const chainRes = await supabase.rpc('verify_audit_chain');

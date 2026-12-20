@@ -12,7 +12,8 @@ import { font } from '../theme/tokens';
 export function OfflineQueueScreen({ navigation }: NativeStackScreenProps<RootParams, 'OfflineQueue'>): React.JSX.Element {
   const { c } = useTheme();
   const { t, row, locale, backward } = useI18n();
-  const { pending, online, syncing, syncNow } = useSync();
+  const { pending, online, syncing, syncNow, dismissItem } = useSync();
+  const hasRetryable = pending.some((q) => !q.permanentError);
 
   return (
     <Screen>
@@ -43,7 +44,10 @@ export function OfflineQueueScreen({ navigation }: NativeStackScreenProps<RootPa
               <View key={q.scan_id} style={{ padding: 14, gap: 6, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}>
                 <View style={{ flexDirection: row, justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                   <Text style={{ flex: 1, fontFamily: font.semibold, fontSize: 15, lineHeight: 20, color: c.ink }}>{q.room_name}</Text>
-                  <Pill label={t.status.pending} tone={c.pending} />
+                  <Pill
+                    label={q.permanentError ? t.offline.rejected : t.status.pending}
+                    tone={q.permanentError ? c.overdue : c.pending}
+                  />
                 </View>
                 <Text style={{ fontFamily: font.regular, fontSize: 12.5, lineHeight: 16, color: c.muted }}>
                   {t.offline.captured(q.floor, dayTime(q.scanned_at, locale, t.common.today))}
@@ -56,6 +60,13 @@ export function OfflineQueueScreen({ navigation }: NativeStackScreenProps<RootPa
                   </Text>
                 </View>
                 {q.lastError && <Text style={{ fontFamily: font.regular, fontSize: 12.5, color: c.overdue.fg }}>{t.offline.lastFailed(q.lastError)}</Text>}
+                {q.permanentError && (
+                  <Button
+                    label={t.offline.dismiss}
+                    variant="outline"
+                    onPress={() => void dismissItem(q.scan_id)}
+                  />
+                )}
               </View>
             ))}
           </View>
@@ -65,7 +76,7 @@ export function OfflineQueueScreen({ navigation }: NativeStackScreenProps<RootPa
           icon="cloud-upload-outline"
           onPress={() => void syncNow()}
           loading={syncing}
-          disabled={!online || pending.length === 0}
+          disabled={!online || !hasRetryable}
         />
       </ScrollView>
     </Screen>

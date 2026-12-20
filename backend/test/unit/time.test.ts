@@ -159,4 +159,17 @@ describe('missed cleanings', () => {
       ['2026-12-18', 'done'],
     ]);
   });
+
+  it('preserves missed days before deactivated_at and stops after', () => {
+    const s = schedule({
+      created_at: '2026-12-14T00:00:00Z',
+      deactivated_at: '2026-12-16T12:00:00Z',
+    });
+    const days = evaluateDays([s], new Map(), '2026-12-14', '2026-12-18', TZ, new Date('2026-12-19T12:00:00Z'));
+    expect(days.map((d) => [d.date, d.state])).toEqual([
+      ['2026-12-14', 'missed'],
+      ['2026-12-15', 'missed'],
+      ['2026-12-16', 'missed'],
+    ]);
+  });
 });

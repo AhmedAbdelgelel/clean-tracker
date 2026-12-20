@@ -20,4 +20,11 @@ export const roomsCache = {
       /* cache is best-effort */
     }
   },
+  async clear(userId: string): Promise<void> {
+    try {
+      await AsyncStorage.removeItem(key(userId));
+    } catch {
+      /* cache is best-effort */
+    }
+  },
 };

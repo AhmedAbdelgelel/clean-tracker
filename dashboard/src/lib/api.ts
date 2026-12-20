@@ -110,9 +110,15 @@ interface ScheduleInput {
 export const api = {
   login: (email: string, password: string) =>
     request<LoginResponse>('POST', '/auth/login', { body: { email, password }, auth: false }),
+  forgotPassword: (email: string) =>
+    request<{ message: string }>('POST', '/auth/forgot-password', { body: { email }, auth: false }),
+  resetPassword: (access_token: string, password: string) =>
+    request<{ message: string }>('POST', '/auth/reset-password', { body: { access_token, password }, auth: false }),
   me: () => request<Profile>('GET', '/auth/me'),
-  staff: () => request<Profile[]>('GET', '/staff'),
-  rooms: () => request<Room[]>('GET', '/rooms'),
+  staff: () =>
+    request<Paginated<Profile>>('GET', '/staff', { query: { page: 1, page_size: 100 } }).then((r) => r.items),
+  rooms: () =>
+    request<Paginated<Room>>('GET', '/rooms', { query: { page: 1, page_size: 100 } }).then((r) => r.items),
   createRoom: (body: { name: string; floor: number }) => request<Room>('POST', '/rooms', { body }),
   updateRoom: (id: string, body: { name?: string; floor?: number; is_active?: boolean; regenerate_qr?: true }) =>
     request<Room>('PATCH', `/rooms/${id}`, { body }),

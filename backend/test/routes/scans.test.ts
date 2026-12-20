@@ -78,7 +78,21 @@ describe('POST /scans/sync', () => {
     expect(results.map((r: { status: string }) => r.status)).toEqual(['duplicate', 'created', 'error']);
     expect(results[0].scan.id).toBe(a.scan_id);
     expect(results[2].error).toBe('Room not found for this QR code');
+    expect(results[2].code).toBe('scanRoomNotFound');
+    expect(results[2].status_code).toBe(404);
+    expect(results[2].retryable).toBe(false);
     expect(results[2].scan).toBeUndefined();
+  });
+
+  it('marks 500 sync errors as retryable and CS008 as non-retryable', async () => {
+    const res = await app.inject({
+      method: 'POST', url: '/scans/sync', headers: staff,
+      payload: { scans: [input({ qr_token: 'OUTSIDE' }), input({ qr_token: 'BOOM' })] },
+    });
+    expect(res.statusCode).toBe(200);
+    const { results } = res.json();
+    expect(results[0]).toMatchObject({ status: 'error', code: 'scanOutsideSchedule', status_code: 422, retryable: false });
+    expect(results[1]).toMatchObject({ status: 'error', code: 'internal', status_code: 500, retryable: true });
   });
 
   it('localizes per-item errors', async () => {
@@ -105,11 +119,24 @@ describe('POST /scans/:id/photo', () => {
     expect(state.photos.at(-1)).toBe(`${ID.staff}/${id}.jpg`);
   });
 
-  it('accepts PNG', async () => {
+  it('accepts PNG and stores it with a .png extension', async () => {
     const id = await newScan();
     const m = multipart([{ name: 'file', filename: 'p.png', type: 'image/png', data: PNG }]);
     const res = await app.inject({ method: 'POST', url: `/scans/${id}/photo`, headers: { ...staff, ...m.headers }, payload: m.payload });
     expect(res.statusCode).toBe(200);
+    expect(state.photos.at(-1)).toBe(`${ID.staff}/${id}.png`);
+  });
+
+  it('rejects replacing an already attached photo with 409 instead of returning 200', async () => {
+    const id = await newScan();
+    const first = multipart([{ name: 'file', filename: 'first.jpg', type: 'image/jpeg', data: JPEG }]);
+    const r1 = await app.inject({ method: 'POST', url: `/scans/${id}/photo`, headers: { ...staff, ...first.headers }, payload: first.payload });
+    expect(r1.statusCode).toBe(200);
+
+    const second = multipart([{ name: 'file', filename: 'second.jpg', type: 'image/jpeg', data: JPEG }]);
+    const r2 = await app.inject({ method: 'POST', url: `/scans/${id}/photo`, headers: { ...staff, ...second.headers }, payload: second.payload });
+    expect(r2.statusCode).toBe(409);
+    expect(r2.json().message).toBe('A proof photo is already attached to this scan');
   });
 
   it('rejects other types (415), mismatched content (400), oversize (413) and missing scans (404), localized', async () => {

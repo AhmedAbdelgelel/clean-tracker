@@ -5,6 +5,7 @@ import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod
 import { getEnv } from './lib/env.js';
 import authPlugin from './plugins/auth.js';
 import errorsPlugin from './plugins/errors.js';
+import rateLimitPlugin from './plugins/rateLimit.js';
 import auditRoutes from './routes/audit.js';
 import authRoutes from './routes/auth.js';
 import reportRoutes from './routes/reports.js';
@@ -30,6 +31,7 @@ export function buildApp(): FastifyInstance {
   });
   app.register(multipart, { limits: { fileSize: 4 * 1024 * 1024, files: 1, fields: 5 } });
   app.register(errorsPlugin);
+  app.register(rateLimitPlugin);
   app.register(authPlugin);
 
   app.get('/health', async () => ({ status: 'ok' }));

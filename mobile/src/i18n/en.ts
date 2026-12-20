@@ -134,6 +134,8 @@ export const en = {
     captured: (floor: number, when: string) => `Floor ${floor} · Captured ${when}`,
     photoSuffix: 'Photo',
     lastFailed: (m: string) => `Last attempt failed: ${m}`,
+    rejected: 'Rejected',
+    dismiss: 'Dismiss',
     syncNow: 'Sync now',
     goOnline: 'Waiting for connection',
     toProfile: 'Profile',

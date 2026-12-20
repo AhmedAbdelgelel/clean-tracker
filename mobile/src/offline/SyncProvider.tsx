@@ -17,6 +17,7 @@ interface SyncValue {
   dataVersion: number;
   syncNow: () => Promise<void>;
   submitScan: (entry: QueuedScan) => Promise<SubmitOutcome>;
+  dismissItem: (scanId: string) => Promise<void>;
 }
 
 const SyncContext = createContext<SyncValue | null>(null);
@@ -74,7 +75,8 @@ export function SyncProvider({ children }: { children: React.ReactNode }): React
       const mine = (await queue.all()).filter((q) => q.user_id === userId);
 
       // 1) scans the server has not seen — batched POST /scans/sync (idempotent by scan_id)
-      const unsent = mine.filter((q) => !q.scanSynced);
+      // Permanently rejected items are never retried automatically; the user must dismiss them.
+      const unsent = mine.filter((q) => !q.scanSynced && !q.permanentError);
       for (let i = 0; i < unsent.length; i += 100) {
         if (currentUser.current !== userId) return;
         const batch = unsent.slice(i, i + 100);
@@ -83,10 +85,23 @@ export function SyncProvider({ children }: { children: React.ReactNode }): React
           if (r.status === 'created' || r.status === 'duplicate') {
             const item = batch.find((b) => b.scan_id === r.scan_id);
             // remove only after the server confirmed; keep the photo upload outstanding
-            await queue.update(r.scan_id, item?.photoUri ? { scanSynced: true, lastError: undefined } : null);
+            await queue.update(
+              r.scan_id,
+              item?.photoUri ? { scanSynced: true, lastError: undefined, errorCode: undefined, permanentError: false } : null,
+            );
             changed = true;
           } else {
-            await queue.update(r.scan_id, { lastError: serverError(r.error) });
+            const permanent =
+              r.retryable === false ||
+              (typeof r.status_code === 'number' &&
+                r.status_code >= 400 &&
+                r.status_code < 500 &&
+                ![401, 408, 429].includes(r.status_code));
+            await queue.update(r.scan_id, {
+              lastError: serverError(r.error),
+              errorCode: r.code,
+              permanentError: permanent,
+            });
           }
         }
       }
@@ -183,9 +198,13 @@ export function SyncProvider({ children }: { children: React.ReactNode }): React
     [bump],
   );
 
+  const dismissItem = useCallback(async (scanId: string) => {
+    setAll(await queue.update(scanId, null));
+  }, []);
+
   const value = useMemo<SyncValue>(
-    () => ({ online, pending, syncing, dataVersion, syncNow, submitScan }),
-    [online, pending, syncing, dataVersion, syncNow, submitScan],
+    () => ({ online, pending, syncing, dataVersion, syncNow, submitScan, dismissItem }),
+    [online, pending, syncing, dataVersion, syncNow, submitScan, dismissItem],
   );
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
 }

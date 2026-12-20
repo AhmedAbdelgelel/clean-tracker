@@ -7,6 +7,8 @@ export const roomsQuery = z.object({
   q: z.string().trim().min(1).max(100).optional(),
   floor: z.coerce.number().int().optional(),
   active: z.enum(['true', 'false']).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  page_size: z.coerce.number().int().min(1).max(100).default(50),
 });
 
 export const createRoomBody = z.object({

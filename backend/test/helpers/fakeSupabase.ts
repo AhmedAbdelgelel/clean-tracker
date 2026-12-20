@@ -20,6 +20,7 @@ export interface FakeState {
   scans: Map<string, Row>;
   photos: string[];
   rpcCalls: { fn: string; body: Row }[];
+  schedules: Row[];
 }
 
 const NOW_ISO = () => new Date().toISOString();
@@ -82,7 +83,7 @@ function filterEq(rows: Row[], params: URLSearchParams): Row[] {
  * Nothing leaves the process.
  */
 export async function installFakeSupabase(): Promise<FakeState> {
-  const state: FakeState = { scans: new Map(), photos: [], rpcCalls: [] };
+  const state: FakeState = { scans: new Map(), photos: [], rpcCalls: [], schedules: [scheduleRow()] };
 
   vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
@@ -92,13 +93,25 @@ export async function installFakeSupabase(): Promise<FakeState> {
     const p = url.pathname;
     const countHeader = (n: number) => ({ 'content-range': n === 0 ? '*/0' : `0-${n - 1}/${n}` });
 
+    if (p.includes('/auth/v1/user') && method === 'PUT') {
+      const authHeader = new Headers(init?.headers).get('authorization') ?? '';
+      if (authHeader === 'Bearer valid-reset-token-12345') {
+        return json({ id: ID.staff });
+      }
+      return json({ error_code: 'bad_jwt', msg: 'Invalid token' }, 401);
+    }
+
     // ---- storage
     if (p.includes('/storage/v1/object/sign/')) {
       const paths = (body['paths'] as string[]) ?? [];
       return json(paths.map((path) => ({ path, signedURL: `/object/sign/scan-photos/${path}?token=t`, error: null })));
     }
     if (p.includes('/storage/v1/object/scan-photos/')) {
-      state.photos.push(decodeURIComponent(p.split('/scan-photos/')[1] ?? ''));
+      const key = decodeURIComponent(p.split('/scan-photos/')[1] ?? '');
+      if (state.photos.includes(key)) {
+        return json({ statusCode: '409', error: 'Duplicate', message: 'The resource already exists' }, 409);
+      }
+      state.photos.push(key);
       return json({ Key: 'scan-photos/x', Id: 'x' });
     }
 
@@ -114,6 +127,7 @@ export async function installFakeSupabase(): Promise<FakeState> {
         case 'confirm_scan': {
           if (body['p_qr_token'] === 'UNKNOWN') return pgError('CS001', 'room not found', 404);
           if (body['p_qr_token'] === 'FUTURE') return pgError('CS003', 'scanned_at is in the future', 422);
+          if (body['p_qr_token'] === 'OUTSIDE') return pgError('CS008', 'scan outside scheduled day or window', 422);
           if (body['p_qr_token'] === 'BOOM') return pgError('XX000', 'secret internal detail', 500);
           const id = String(body['p_id']);
           const existing = state.scans.get(id);
@@ -125,6 +139,7 @@ export async function installFakeSupabase(): Promise<FakeState> {
         case 'attach_scan_photo': {
           const row = state.scans.get(String(body['p_scan_id']));
           if (!row) return pgError('CS005', 'scan not found', 404);
+          if (row['photo_url']) return pgError('CS009', 'photo already attached', 409);
           row['photo_url'] = body['p_path'];
           return json(row);
         }
@@ -157,9 +172,17 @@ export async function installFakeSupabase(): Promise<FakeState> {
         return list(rows);
       }
       case 'cleaning_schedules': {
-        if (method === 'POST') return json({ ...scheduleRow(), ...body, id: 'c0000000-0000-4000-8000-000000000009' });
-        const rows = filterEq([scheduleRow()], url.searchParams);
-        if (method === 'PATCH') return wantsObject || rows.length === 0 ? single(rows[0] ? { ...rows[0], ...body } : undefined) : json([{ ...rows[0], ...body }]);
+        if (method === 'POST') {
+          const created = { ...scheduleRow(), ...body, id: 'c0000000-0000-4000-8000-000000000009' };
+          state.schedules.push(created);
+          return json(created);
+        }
+        const rows = filterEq(state.schedules, url.searchParams);
+        if (method === 'PATCH') {
+          if (rows[0]) Object.assign(rows[0], body);
+          return wantsObject || rows.length === 0 ? single(rows[0]) : json([rows[0]]);
+        }
+        if (wantsObject) return single(rows[0]);
         return list(rows);
       }
       case 'scans': {

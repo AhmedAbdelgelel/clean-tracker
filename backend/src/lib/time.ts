@@ -185,6 +185,10 @@ export interface ScheduleLike {
   window_end: string;
   /** Instant the schedule was created; days before its local creation date are not counted. */
   created_at: string;
+  /** Instant the schedule was deactivated (or replaced); windows closing after this are not counted. */
+  deactivated_at?: string | null;
+  /** Instant the room was deactivated; windows closing after this are not counted. */
+  room_deactivated_at?: string | null;
 }
 
 /** Local wall-clock parts of an instant: date 'YYYY-MM-DD' and time 'HH:MM:SS'. */
@@ -232,12 +236,19 @@ export function evaluateDays(
   const out: DayResult[] = [];
   for (const s of schedules) {
     const createdDate = todayIn(timeZone, new Date(s.created_at));
+    const cutoffTimes = [s.deactivated_at, s.room_deactivated_at]
+      .filter((v): v is string => typeof v === 'string' && v.length > 0)
+      .map((v) => Date.parse(v))
+      .filter((n) => Number.isFinite(n));
+    const deactivatedAtMs = cutoffTimes.length > 0 ? Math.min(...cutoffTimes) : null;
     const scans = scansByRoom.get(s.room_id) ?? [];
     for (const date of eachDate(from < createdDate ? createdDate : from, to)) {
       if (!appliesOnDate(s.frequency, date)) continue;
       const window = windowFor(date, s.window_start, s.window_end, timeZone);
+      const scanned = hasScanInWindow(scans, window);
+      if (!scanned && deactivatedAtMs !== null && window.end.getTime() > deactivatedAtMs) continue;
       let state: DayState;
-      if (hasScanInWindow(scans, window)) state = 'done';
+      if (scanned) state = 'done';
       else if (now.getTime() <= window.end.getTime()) state = 'pending';
       else state = date === today ? 'overdue' : 'missed';
       out.push({
