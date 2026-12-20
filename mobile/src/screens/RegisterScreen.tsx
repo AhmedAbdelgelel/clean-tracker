@@ -119,7 +119,7 @@ export function RegisterScreen({
 
           <View style={{ marginTop: 16, alignItems: 'center' }}>
             <View style={{ flexDirection: row, flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
-              <Text style={{ fontFamily: font.regular, fontSize: 13, color: c.text2 }}>{t.auth.remember}</Text>
+              <Text style={{ fontFamily: font.regular, fontSize: 13, color: c.text2 }}>{isReg ? t.auth.haveAccount : t.auth.remember}</Text>
               <Press accessibilityRole="link" scale={0.96} onPress={() => navigation.navigate('Login')}>
                 <Text style={{ fontFamily: font.semibold, fontSize: 13, color: c.ink }}>{t.auth.signInLink}</Text>
               </Press>

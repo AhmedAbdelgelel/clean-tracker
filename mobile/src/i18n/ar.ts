@@ -30,6 +30,7 @@ export const ar: Dict = {
     createBtn: 'إنشاء الحساب',
     sendReset: 'إرسال رابط الاستعادة',
     remember: 'تتذكر كلمة المرور؟',
+    haveAccount: 'لديك حساب بالفعل؟',
     signInLink: 'تسجيل الدخول',
     errEmail: 'أدخل بريدًا إلكترونيًا صالحًا للعمل.',
     errPassword: 'أدخل كلمة المرور.',

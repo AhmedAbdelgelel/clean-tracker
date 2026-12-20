@@ -161,8 +161,10 @@ export default function ProofTrail() {
                           <td className="whitespace-nowrap px-3 py-2.5">{fmt.dateTime(s.scanned_at)}<div className="text-xs text-mute">{t('proof.synced', { time: fmt.time(s.synced_at) })}</div></td>
                           <td className="px-3 py-2.5"><Pill tone="ok" dot>{t('common.confirmed')}</Pill></td>
                           <td className="whitespace-nowrap px-3 py-2.5">
-                            <span className="me-2 font-medium tabular-nums">{s.checklist ? `${s.checklist.filter((c) => c.done).length}/${s.checklist.length}` : '–'}</span>
-                            <Button className="h-7 px-2.5 text-xs" disabled={!s.photo_signed_url} title={s.photo_signed_url ? undefined : t('proof.noPhoto')} onClick={() => setPhoto(s)}><ImageIcon className="size-4" /> {t('proof.viewPhoto')}</Button>
+                            <span className={cx('font-medium tabular-nums', s.photo_signed_url && 'me-2')}>{s.checklist ? `${s.checklist.filter((c) => c.done).length}/${s.checklist.length}` : '–'}</span>
+                            {s.photo_signed_url && (
+                              <Button className="h-7 px-2.5 text-xs" onClick={() => setPhoto(s)}><ImageIcon className="size-4" /> {t('proof.viewPhoto')}</Button>
+                            )}
                           </td>
                           <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs font-medium text-ok">{s.audit_hash ? <Ltr title={s.audit_hash}>{`#${s.audit_hash.slice(0, 8)}`}</Ltr> : <span className="text-mute">—</span>}</td>
                         </tr>

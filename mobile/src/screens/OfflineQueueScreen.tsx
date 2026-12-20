@@ -65,7 +65,7 @@ export function OfflineQueueScreen({ navigation }: NativeStackScreenProps<RootPa
           icon="cloud-upload-outline"
           onPress={() => void syncNow()}
           loading={syncing}
-          disabled={pending.length === 0}
+          disabled={!online || pending.length === 0}
         />
       </ScrollView>
     </Screen>

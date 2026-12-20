@@ -281,13 +281,18 @@ export function Chips<K extends string | number>({
 }): React.JSX.Element {
   const { c } = useTheme();
   const { row, isRTL } = useI18n();
+  const scrollRef = useRef<ScrollView>(null);
   return (
     <ScrollView
+      ref={scrollRef}
       horizontal
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
+      onContentSizeChange={() => {
+        if (isRTL) scrollRef.current?.scrollToEnd({ animated: false });
+        else scrollRef.current?.scrollTo({ x: 0, animated: false });
+      }}
       contentContainerStyle={{ flexDirection: row, alignItems: 'center', gap: 6, paddingHorizontal: 16 }}
-      style={isRTL ? { transform: [{ scaleX: 1 }] } : undefined}
     >
       {groups.map((g, gi) => (
         <React.Fragment key={gi}>
@@ -299,10 +304,11 @@ export function Chips<K extends string | number>({
                 key={String(o.key)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
+                hitSlop={6}
                 onPress={() => onChange(gi, o.key)}
                 scale={0.97}
                 style={{
-                  height: 32,
+                  height: 36,
                   paddingHorizontal: 12,
                   borderRadius: radius.pill,
                   justifyContent: 'center',

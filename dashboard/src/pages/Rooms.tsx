@@ -24,6 +24,7 @@ export default function Rooms() {
   const rooms = useRooms()
   const [params, setParams] = useSearchParams()
   const [floor, setFloor] = useState<'all' | number>('all')
+  const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [modal, setModal] = useState<Modal>(params.get('new') ? { kind: 'room' } : null)
 
@@ -33,11 +34,13 @@ export default function Rooms() {
 
   const floors = useMemo(() => [...new Set(rooms.data?.map((r) => r.floor))].sort((a, b) => a - b), [rooms.data])
   const visible = useMemo(
-    () =>
-      (rooms.data ?? [])
-        .filter((r) => floor === 'all' || r.floor === floor)
-        .sort((a, b) => a.floor - b.floor || a.name.localeCompare(b.name)),
-    [rooms.data, floor],
+    () => {
+      const q = search.trim().toLowerCase()
+      return (rooms.data ?? [])
+        .filter((r) => (floor === 'all' || r.floor === floor) && (!q || r.name.toLowerCase().includes(q) || r.qr_token.toLowerCase().includes(q)))
+        .sort((a, b) => a.floor - b.floor || a.name.localeCompare(b.name))
+    },
+    [rooms.data, floor, search],
   )
   const selected = visible.find((r) => r.id === selectedId) ?? visible[0] ?? null
 
@@ -92,6 +95,14 @@ export default function Rooms() {
                   ...floors.map((f) => ({ value: String(f), label: t('common.floor', { n: f }) })),
                 ]}
               />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t('rooms.search')}
+                aria-label={t('rooms.search')}
+                className="ms-auto h-8 w-full max-w-[200px] rounded-control border border-line-strong bg-surface px-2.5 text-[13px] text-ink placeholder:text-mute focus:border-ink focus:outline-none"
+              />
             </div>
 
             {rooms.isError ? (
@@ -105,8 +116,8 @@ export default function Rooms() {
                 <table className="w-full text-start text-[13.5px]">
                   <thead className="bg-surface-2 text-xs font-medium text-sub">
                     <tr>
-                      {([[DoorOpen, 'rooms.th.room'], [CalendarClock, 'rooms.th.schedule'], [UserRound, 'rooms.th.staff'], [QrCode, 'rooms.th.code'], [null, 'rooms.th.active']] as const).map(([Icon, k]) => (
-                        <th key={k} className="whitespace-nowrap px-2 py-2 font-medium first:ps-4">
+                      {([[DoorOpen, 'rooms.th.room', ''], [CalendarClock, 'rooms.th.schedule', ''], [UserRound, 'rooms.th.staff', ''], [QrCode, 'rooms.th.code', 'hidden lg:table-cell'], [null, 'rooms.th.active', '']] as const).map(([Icon, k, cls]) => (
+                        <th key={k} className={cx('whitespace-nowrap px-2 py-2 font-medium first:ps-4', cls)}>
                           <span className="inline-flex items-center gap-1.5">{Icon && <Icon className="size-3.5" aria-hidden />}{t(k)}</span>
                         </th>
                       ))}
@@ -127,11 +138,11 @@ export default function Rooms() {
                           </td>
                           <td className="px-2 py-2.5 text-sub">
                             {scheds.length === 0 ? '—' : scheds.map((s) => (
-                              <div key={s.id}><span className="font-medium text-ink">{t(`freq.${s.frequency}`)}</span> <span className="whitespace-nowrap tabular-nums" dir="ltr">{hhmm(s.window_start)}–{hhmm(s.window_end)}</span></div>
+                              <div key={s.id} className="flex flex-wrap items-baseline gap-x-1.5"><span className="font-medium text-ink">{t(`freq.${s.frequency}`)}</span><span className="whitespace-nowrap tabular-nums" dir="ltr">{hhmm(s.window_start)}–{hhmm(s.window_end)}</span></div>
                             ))}
                           </td>
                           <td className="px-2 py-2.5 text-sub">{scheds.length === 0 ? '—' : [...new Set(scheds.map((s) => s.assignee.name))].join(', ')}</td>
-                          <td className="whitespace-nowrap px-2 py-2.5 font-mono text-[11px] text-sub"><Ltr>{r.qr_token}</Ltr></td>
+                          <td className="hidden whitespace-nowrap px-2 py-2.5 font-mono text-[11px] text-sub lg:table-cell"><Ltr>{r.qr_token}</Ltr></td>
                           <td className="whitespace-nowrap py-1.5 ps-3 pe-2">
                             <div className="flex items-center gap-1">
                             <Switch checked={r.is_active} label={t('rooms.roomActive', { room: r.name })} disabled={toggleRoom.isPending} onChange={(v) => toggleRoom.mutate({ room: r, active: v })} />
@@ -167,9 +178,9 @@ export default function Rooms() {
 
             {selected && (
               <Card className="p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="flex items-center gap-2 text-[13.5px] font-semibold"><CalendarClock className="size-4 text-sub" aria-hidden />{t('rooms.sch.title', { room: selected.name })}</h2>
-                  <Button className="h-9" onClick={() => setModal({ kind: 'schedule', roomId: selected.id })}>{t('common.add')}</Button>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h2 className="flex min-w-0 items-center gap-2 text-[13.5px] font-semibold"><CalendarClock className="size-4 shrink-0 text-sub" aria-hidden /><span className="truncate">{t('rooms.sch.title', { room: selected.name })}</span></h2>
+                  <Button className="h-9 shrink-0" onClick={() => setModal({ kind: 'schedule', roomId: selected.id })}>{t('common.add')}</Button>
                 </div>
                 {selected.schedules.length === 0 ? (
                   <p className="text-[13px] text-sub">{t('rooms.sch.none')}</p>

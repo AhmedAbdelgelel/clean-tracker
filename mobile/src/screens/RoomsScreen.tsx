@@ -161,13 +161,24 @@ export function RoomsScreen(): React.JSX.Element {
                 placeholderTextColor={c.muted}
                 autoCapitalize="none"
                 style={[
-                  { flex: 1, fontFamily: font.regular, fontSize: 14, color: c.ink, textAlign: lang === 'ar' ? 'right' : 'left' },
+                  { flex: 1, height: '100%', fontFamily: font.regular, fontSize: 14, color: c.ink, textAlign: lang === 'ar' ? 'right' : 'left' },
                   { outlineStyle: 'none' } as unknown as TextStyle,
                 ]}
               />
+              {query.length > 0 && (
+                <Press
+                  accessibilityRole="button"
+                  accessibilityLabel={t.common.cancel}
+                  hitSlop={8}
+                  onPress={() => setQuery('')}
+                  style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Icon name="close-circle" size={16} color={c.muted} />
+                </Press>
+              )}
             </View>
           </View>
-          <View style={{ marginHorizontal: -0, paddingBottom: 12 }}>
+          <View style={{ paddingBottom: 12 }}>
             <Chips<number | 'all' | StatusFilter>
               groups={[floorChips, statusChips]}
               values={[floor, status]}

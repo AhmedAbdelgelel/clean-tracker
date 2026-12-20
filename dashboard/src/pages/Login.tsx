@@ -47,7 +47,7 @@ export default function Login() {
 
   return (
     <div className="min-h-full bg-page px-4 pb-10 pt-4 sm:px-6">
-      <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between">
         <div className="flex items-center gap-2.5">
           <BrandMark />
           <Wordmark />
@@ -60,31 +60,33 @@ export default function Login() {
         >
           {t('nav.language')}
         </button>
-      </div>
+      </header>
 
-      <form onSubmit={onSubmit} noValidate className="mx-auto mt-[12vh] flex w-full max-w-[360px] flex-col">
-        <h1 className="text-[22px] font-bold leading-7 tracking-[-0.02em]">{t('login.title')}</h1>
-        <p className="mt-1 text-[13px] text-sub">{t('login.subtitle')}</p>
+      <main className="mx-auto mt-[12vh] w-full max-w-[360px]">
+        <form onSubmit={onSubmit} noValidate className="flex w-full flex-col">
+          <h1 className="text-[22px] font-bold leading-7 tracking-[-0.02em]">{t('login.title')}</h1>
+          <p className="mt-1 text-[13px] text-sub">{t('login.subtitle')}</p>
 
-        <div className="mt-5 space-y-3">
-          <Field label={t('login.email')} htmlFor="email" error={errors.email}>
-            <input id="email" type="email" dir="ltr" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={`${inputCls} text-start`} />
-          </Field>
-          <Field label={t('login.password')} htmlFor="password" error={errors.password}>
-            <input id="password" type="password" dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={`${inputCls} text-start`} />
-          </Field>
-        </div>
+          <div className="mt-5 space-y-3">
+            <Field label={t('login.email')} htmlFor="email" error={errors.email}>
+              <input id="email" type="email" dir="ltr" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={`${inputCls} text-start`} />
+            </Field>
+            <Field label={t('login.password')} htmlFor="password" error={errors.password}>
+              <input id="password" type="password" dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={`${inputCls} text-start`} />
+            </Field>
+          </div>
 
-        {formError && (
-          <p role="alert" className="mt-3 rounded-control bg-bad-bg px-3 py-2 text-[13px] text-bad">
-            {formError}
-          </p>
-        )}
+          {formError && (
+            <p role="alert" className="mt-3 rounded-control bg-bad-bg px-3 py-2 text-[13px] text-bad">
+              {formError}
+            </p>
+          )}
 
-        <Button type="submit" variant="primary" loading={busy} className="mt-4 w-full">
-          {t('login.submit')}
-        </Button>
-      </form>
+          <Button type="submit" variant="primary" loading={busy} className="mt-4 w-full">
+            {t('login.submit')}
+          </Button>
+        </form>
+      </main>
     </div>
   )
 }

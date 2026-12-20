@@ -22,7 +22,7 @@ const queryClient = new QueryClient({
 function ThemedToaster() {
   const { theme } = useTheme()
   const { dir } = useI18n()
-  return <Toaster theme={theme} dir={dir} offset={{ top: 72, right: 16, left: 16 }} style={{ '--normal-bg': 'var(--ct-surface)', '--normal-text': 'var(--ct-ink)', '--normal-border': 'var(--ct-line-strong)' } as React.CSSProperties} position={dir === 'rtl' ? 'top-left' : 'top-right'} closeButton />
+  return <Toaster theme={theme} dir={dir} offset={{ bottom: 20, right: 20, left: 20 }} style={{ '--normal-bg': 'var(--ct-surface)', '--normal-text': 'var(--ct-ink)', '--normal-border': 'var(--ct-line-strong)' } as React.CSSProperties} position={dir === 'rtl' ? 'bottom-left' : 'bottom-right'} closeButton />
 }
 
 createRoot(document.getElementById('root')!).render(

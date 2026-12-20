@@ -28,6 +28,7 @@ export const en = {
     createBtn: 'Create account',
     sendReset: 'Send reset link',
     remember: 'Remember your password?',
+    haveAccount: 'Already have an account?',
     signInLink: 'Sign in',
     errEmail: 'Enter a valid work email.',
     errPassword: 'Enter your password.',

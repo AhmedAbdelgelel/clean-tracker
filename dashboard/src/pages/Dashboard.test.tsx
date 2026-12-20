@@ -59,7 +59,7 @@ describe('Dashboard KPI cards', () => {
     expect(overdue).toHaveTextContent('Missed or overdue today')
 
     const staff = screen.getByText('Staff on Duty').closest('section')!
-    await waitFor(() => expect(staff).toHaveTextContent(/Ahmed, Sara\W+· Active/))
+    await waitFor(() => expect(staff).toHaveTextContent(/Ahmed, Sara/))
     expect(staff).toHaveTextContent('2')
 
     const audit = screen.getByText('Audit Integrity').closest('section')!

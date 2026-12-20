@@ -27,8 +27,9 @@ The database, auth, file storage and realtime all run on a cloud Supabase projec
 The seed creates 12 rooms on 2 floors with schedules, plus a week of scans that includes missed cleanings. Re-running `seed.sql` resets all demo data and rebuilds the audit chain.
 
 ## Videos
-- Walkthrough (4–5 min): _add link_
-- Strength showcase (2–3 min): _add link_
+- Walkthrough (4–5 min): https://drive.google.com/file/d/1xCES45sdNHpae2fmZvrPOsUsAynh19Rz/view?usp=drivesdk
+- Strength showcase — Backend (2–3 min): https://drive.google.com/file/d/1K-egQvcejXper4vIVWXxfKtrCgj4TTMO/view?usp=drivesdk
+- Drive folder (both videos): https://drive.google.com/drive/folders/1iJTwhdlqp6ZENNb3_RfubIUkSzhNLERq
 
 ## Tests
 | Where | Command | What it covers |

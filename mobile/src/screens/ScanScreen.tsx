@@ -122,9 +122,9 @@ export function ScanScreen({ navigation }: NativeStackScreenProps<ScanStackParam
           onBarcodeScanned={result ? undefined : (e) => void onScanned(e.data)}
         />
       )}
-      {granted && <View pointerEvents="none" style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(15,16,18,0.35)' }} />}
+      {granted && <View pointerEvents="none" style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(15,16,18,0.45)' }} />}
 
-      <View style={{ paddingHorizontal: 16, paddingTop: 12, flexDirection: row, alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10, flexDirection: row, alignItems: 'center', justifyContent: 'space-between', gap: 10, backgroundColor: granted ? 'rgba(15,16,18,0.55)' : undefined }}>
         <Text accessibilityRole="header" style={{ fontFamily: font.bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.44, color: ON_DARK }}>
           {t.scan.title}
         </Text>
@@ -141,9 +141,9 @@ export function ScanScreen({ navigation }: NativeStackScreenProps<ScanStackParam
             <Text style={{ fontFamily: font.semibold, fontSize: 15, lineHeight: 20, color: ON_DARK, textAlign: 'center', marginTop: 4 }}>{t.scan.camNeeded}</Text>
             <Text style={{ fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: SUB_DARK, textAlign: 'center', marginBottom: 12 }}>{t.scan.camNeededMsg}</Text>
             {permission.canAskAgain ? (
-              <Button label={t.scan.allowCamera} onPress={() => void requestPermission()} style={{ backgroundColor: ON_DARK, borderColor: ON_DARK }} />
+              <Button label={t.scan.allowCamera} variant="inverse" onPress={() => void requestPermission()} />
             ) : (
-              <Button label={t.scan.openSettings} onPress={() => void Linking.openSettings()} style={{ backgroundColor: ON_DARK, borderColor: ON_DARK }} />
+              <Button label={t.scan.openSettings} variant="inverse" onPress={() => void Linking.openSettings()} />
             )}
           </View>
         ) : (
@@ -154,26 +154,39 @@ export function ScanScreen({ navigation }: NativeStackScreenProps<ScanStackParam
                 width: frame,
                 height: frame,
                 borderRadius: 16,
-                borderWidth: 2,
-                borderColor: result?.kind === 'unknown' ? '#F28B82' : result ? '#6FCF8E' : 'rgba(242,241,238,0.85)',
+                borderWidth: 2.5,
+                borderColor: result?.kind === 'unknown' ? '#F28B82' : result ? '#6FCF8E' : 'rgba(242,241,238,0.9)',
               }}
             />
-            <Text
-              accessibilityRole={result?.kind === 'unknown' ? 'alert' : undefined}
-              style={{ fontFamily: font.medium, fontSize: 13, lineHeight: 18, color: result?.kind === 'unknown' ? '#F28B82' : ON_DARK, textAlign: 'center', marginTop: 14 }}
+            <View
+              style={{
+                marginTop: 14,
+                paddingHorizontal: 14,
+                paddingVertical: 8,
+                borderRadius: 12,
+                backgroundColor: 'rgba(15,16,18,0.82)',
+                borderWidth: 1,
+                borderColor: result?.kind === 'unknown' ? 'rgba(242,139,130,0.45)' : result ? 'rgba(111,207,142,0.45)' : 'rgba(255,255,255,0.14)',
+                maxWidth: '100%',
+              }}
             >
-              {result?.kind === 'unknown' ? t.scan.unknown : result ? t.scan.detectedRoom(result.room.name) : t.scan.align}
-            </Text>
-            {result?.kind === 'unknown' && (
-              <Text style={{ fontFamily: font.regular, fontSize: 12.5, color: SUB_DARK, textAlign: 'center', marginTop: 2 }}>{t.scan.unknownSub}</Text>
-            )}
+              <Text
+                accessibilityRole={result?.kind === 'unknown' ? 'alert' : undefined}
+                style={{ fontFamily: font.semibold, fontSize: 13, lineHeight: 18, color: result?.kind === 'unknown' ? '#F28B82' : result ? '#6FCF8E' : ON_DARK, textAlign: 'center' }}
+              >
+                {result?.kind === 'unknown' ? t.scan.unknown : result ? t.scan.detectedRoom(result.room.name) : t.scan.align}
+              </Text>
+              {result?.kind === 'unknown' && (
+                <Text style={{ fontFamily: font.regular, fontSize: 12.5, lineHeight: 17, color: '#D4D5D8', textAlign: 'center', marginTop: 2 }}>{t.scan.unknownSub}</Text>
+              )}
+            </View>
           </>
         )}
       </View>
 
       <View style={{ paddingHorizontal: 16, paddingBottom: 16, minHeight: 60, justifyContent: 'flex-end' }}>
-        {result?.kind === 'room' && <Button label={t.scan.verify(result.room.name)} onPress={verify} style={{ backgroundColor: ON_DARK, borderColor: ON_DARK }} />}
-        {result?.kind === 'unknown' && <Button label={t.scan.scanAgain} icon="refresh" onPress={reset} style={{ backgroundColor: ON_DARK, borderColor: ON_DARK }} />}
+        {result?.kind === 'room' && <Button label={t.scan.verify(result.room.name)} variant="inverse" onPress={verify} />}
+        {result?.kind === 'unknown' && <Button label={t.scan.scanAgain} icon="refresh" variant="inverse" onPress={reset} />}
       </View>
     </Screen>
   );

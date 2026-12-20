@@ -86,24 +86,11 @@ export default function Dashboard() {
   }, [slots])
   const floors = useMemo(() => {
     const m = new Map<number, { total: number; done: number }>()
-    const seen = new Set<string>()
     slots.forEach((s) => {
-      const key = `${s.room.id}`
       const f = m.get(s.room.floor) ?? { total: 0, done: 0 }
-      if (!seen.has(key)) {
-        f.total += 1
-        seen.add(key)
-      }
+      f.total += 1
+      if (s.done) f.done += 1
       m.set(s.room.floor, f)
-    })
-    slots.forEach((s) => {
-      if (s.done) {
-        const f = m.get(s.room.floor)
-        if (f && !seen.has(`d${s.room.id}`)) {
-          f.done += 1
-          seen.add(`d${s.room.id}`)
-        }
-      }
     })
     return [...m.entries()].sort((a, b) => a[0] - b[0])
   }, [slots])
@@ -150,7 +137,7 @@ export default function Dashboard() {
               )}
             </Kpi>
             <Kpi title={t('dash.kpi.overdue')} icon={<AlarmClock className="size-4" />} caption={t('dash.kpi.overdueCap')}>
-              {overdue.isLoading ? <Skeleton className="h-8 w-16" /> : <p className="text-[26px] font-semibold leading-8 tabular-nums text-bad">{overdue.isError ? '–' : overdueItems.length}</p>}
+              {overdue.isLoading ? <Skeleton className="h-8 w-16" /> : <p className={cx('text-[26px] font-semibold leading-8 tabular-nums', overdue.isError || overdueItems.length > 0 ? 'text-bad' : 'text-ink')}>{overdue.isError ? '–' : overdueItems.length}</p>}
             </Kpi>
             <Kpi title={t('dash.kpi.staff')} icon={<UserRoundCheck className="size-4" />} caption={onDuty.length ? t('dash.kpi.staffCap', { names: `\u2068${onDuty.join(', ')}\u2069` }) : t('dash.kpi.staffNone')}>
               {kpiLoading ? <Skeleton className="h-8 w-16" /> : <p className="text-[26px] font-semibold leading-8 tabular-nums">{onDuty.length}</p>}
@@ -189,20 +176,20 @@ export default function Dashboard() {
                   <thead className="bg-surface-2 text-xs font-medium text-sub">
                     <tr>
                       {(['dash.feed.room', 'dash.feed.staff', 'dash.feed.scanned', 'dash.feed.checklist', 'dash.feed.status'] as const).map((h) => (
-                        <th key={h} className="whitespace-nowrap px-4 py-2 font-medium">{t(h)}</th>
+                        <th key={h} className="whitespace-nowrap px-2.5 py-2 font-medium first:ps-4 last:pe-4 xl:px-4">{t(h)}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
                     {feed.data?.items.map((s) => (
                       <tr key={s.id} className={cx('transition-colors duration-150 hover:bg-surface-2', fresh.has(s.id) && 'flash-new')}>
-                        <td className="whitespace-nowrap px-4 py-2.5">
+                        <td className="whitespace-nowrap py-2.5 pe-2.5 ps-4 xl:px-4">
                           <span className="font-semibold"><bdi>{s.room.name}</bdi></span> {s.room.floor > 0 && <FloorChip floor={s.room.floor} />}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-sub"><bdi>{s.user.name}</bdi></td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-sub">{fmt.dateTime(s.scanned_at)}</td>
-                        <td className="px-4 py-2.5 font-medium tabular-nums">{s.checklist ? `${s.checklist.filter((c) => c.done).length}/${s.checklist.length}` : '–'}</td>
-                        <td className="px-4 py-2.5"><Pill tone="ok" dot>{t('common.confirmed')}</Pill></td>
+                        <td className="whitespace-nowrap px-2.5 py-2.5 text-sub xl:px-4"><bdi>{s.user.name}</bdi></td>
+                        <td className="whitespace-nowrap px-2.5 py-2.5 text-sub xl:px-4">{fmt.dateTime(s.scanned_at)}</td>
+                        <td className="px-2.5 py-2.5 font-medium tabular-nums xl:px-4">{s.checklist ? `${s.checklist.filter((c) => c.done).length}/${s.checklist.length}` : '–'}</td>
+                        <td className="whitespace-nowrap py-2.5 pe-4 ps-2.5 xl:px-4"><Pill tone="ok" dot>{t('common.confirmed')}</Pill></td>
                       </tr>
                     ))}
                   </tbody>
